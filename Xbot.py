@@ -1,6 +1,3 @@
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.chrome.service import Service as ChromeService
 import requests
 from bs4 import BeautifulSoup
 from vibe import ChartData as VibeChartData
@@ -8,7 +5,6 @@ from flo import ChartData as FloChartData
 from pathlib import Path
 from datetime import datetime
 from urllib.parse import urlparse, parse_qs
-import time 
 
 h = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
 
