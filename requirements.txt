@@ -1,0 +1,5 @@
+requests
+beautifulsoup4
+tweepy
+flo-chart.py
+vibe-chart.py
