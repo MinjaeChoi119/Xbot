@@ -2,7 +2,7 @@
 
 A Python bot that tracks one song's ranking across five Korean music streaming charts and posts the movement to X (formerly Twitter).
 
-Written on request for a family member, then deployed on AWS and kept running in production for several weeks.
+Deployed on AWS and kept running in production for several weeks.
 
 ## What it does
 
