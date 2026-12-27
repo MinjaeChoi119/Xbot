@@ -1,0 +1,12 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "chartbong",
+  "outputfilename": "chartbong",
+  "info": {
+    "companyName": "chartbong",
+    "productName": "차트응원봉",
+    "productVersion": "1.0.0",
+    "comments": "음원 순위를 한 시간마다 X에 올려 주는 프로그램",
+    "copyright": "무료 배포"
+  }
+}

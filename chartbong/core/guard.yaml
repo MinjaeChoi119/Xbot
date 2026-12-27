@@ -1,0 +1,89 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: chartbong - stops the chartbong bots when their Lambda starts to cost money
+Parameters:
+  Roles:
+    Type: CommaDelimitedList
+Resources:
+  StopPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: chartbong-guard-stop
+      Description: Attached to the chartbong schedule roles by AWS Budgets
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Action: lambda:InvokeFunction
+            Resource: '*'
+  ActionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: chartbong-guard-action
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: budgets.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {'aws:SourceAccount': !Ref AWS::AccountId}
+      Policies:
+        - PolicyName: attach
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [iam:AttachRolePolicy, iam:DetachRolePolicy]
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/chartbong-*-schedule
+                Condition:
+                  ArnEquals: {'iam:PolicyARN': !Ref StopPolicy}
+  Topic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: chartbong-guard
+  TopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref Topic]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: budgets.amazonaws.com}
+            Action: sns:Publish
+            Resource: !Ref Topic
+            Condition:
+              StringEquals: {'aws:SourceAccount': !Ref AWS::AccountId}
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: chartbong-guard
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: {Amount: 1, Unit: USD}
+        CostFilters:
+          TagKeyValue: ['user:chartbong$bot']
+  Action:
+    Type: AWS::Budgets::BudgetsAction
+    DependsOn: TopicPolicy
+    Properties:
+      BudgetName: !Ref Budget
+      ActionType: APPLY_IAM_POLICY
+      NotificationType: ACTUAL
+      ApprovalModel: AUTOMATIC
+      # AWS의 "0달러 예산" 틀과 같은 값. 1센트를 넘으면 멈춘다.
+      ActionThreshold: {Type: ABSOLUTE_VALUE, Value: 0.01}
+      ExecutionRoleArn: !GetAtt ActionRole.Arn
+      Definition:
+        IamActionDefinition:
+          PolicyArn: !Ref StopPolicy
+          Roles: !Ref Roles
+      Subscribers: [{Type: SNS, Address: !Ref Topic}]
+Outputs:
+  Version:
+    Value: '__VERSION__'
+  StopPolicy:
+    Value: !Ref StopPolicy
+  Roles:
+    Value: !Join [',', !Ref Roles]

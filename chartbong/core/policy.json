@@ -1,0 +1,87 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:DescribeStacks",
+        "scheduler:ListSchedules",
+        "logs:DescribeLogGroups"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:*",
+        "lambda:*",
+        "scheduler:*",
+        "ssm:*",
+        "logs:*",
+        "sns:*"
+      ],
+      "Resource": [
+        "arn:aws:cloudformation:*:*:stack/chartbong-*",
+        "arn:aws:lambda:*:*:function:chartbong-*",
+        "arn:aws:scheduler:*:*:schedule/default/chartbong-*",
+        "arn:aws:ssm:*:*:parameter/chartbong",
+        "arn:aws:ssm:*:*:parameter/chartbong/*",
+        "arn:aws:logs:*:*:log-group:/aws/lambda/chartbong-*",
+        "arn:aws:sns:*:*:chartbong-*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:GetRole",
+        "iam:UpdateRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:GetRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:PassRole",
+        "iam:DetachRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::*:role/chartbong-*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreatePolicy",
+        "iam:DeletePolicy",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicyVersion",
+        "iam:ListPolicyVersions",
+        "iam:ListEntitiesForPolicy",
+        "iam:TagPolicy"
+      ],
+      "Resource": "arn:aws:iam::*:policy/chartbong-*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "budgets:ViewBudget",
+        "budgets:ModifyBudget",
+        "budgets:CreateBudgetAction",
+        "budgets:UpdateBudgetAction",
+        "budgets:DeleteBudgetAction",
+        "budgets:DescribeBudgetAction",
+        "budgets:DescribeBudgetActionsForBudget",
+        "budgets:TagResource",
+        "budgets:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:aws:budgets::*:budget/chartbong-*",
+        "arn:aws:budgets::*:budget/chartbong-*/action/*"
+      ]
+    }
+  ]
+}

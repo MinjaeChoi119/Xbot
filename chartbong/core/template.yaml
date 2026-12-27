@@ -1,0 +1,106 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: chartbong - posts music chart ranks to X every hour (one stack per group)
+Parameters:
+  BotId:
+    Type: String
+    AllowedPattern: '[a-z0-9]{8}'
+  Minute:
+    Type: Number
+    Default: 2
+    MinValue: 0
+    MaxValue: 59
+  State:
+    Type: String
+    Default: DISABLED
+    AllowedValues: [ENABLED, DISABLED]
+Resources:
+  Logs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub /aws/lambda/chartbong-${BotId}
+      RetentionInDays: 14
+  BotRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub chartbong-${BotId}-bot
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: bot
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/chartbong/${BotId}/*
+              - Effect: Allow
+                Action: ssm:PutParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/chartbong/${BotId}/state
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/chartbong-${BotId}:*
+              - Effect: Allow
+                Action: ce:UpdateCostAllocationTagsStatus
+                Resource: '*'
+  Bot:
+    Type: AWS::Lambda::Function
+    DependsOn: Logs
+    Properties:
+      FunctionName: !Sub chartbong-${BotId}
+      Runtime: python3.14
+      Handler: index.handler
+      Role: !GetAtt BotRole.Arn
+      MemorySize: 256
+      Timeout: 60
+      Tags: [{Key: chartbong, Value: bot}]
+      Environment:
+        Variables:
+          PARAM_BASE: !Sub /chartbong/${BotId}
+      Code:
+        ZipFile: __CODE__
+  BotRetry:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref Bot
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 2
+      MaximumEventAgeInSeconds: 600
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub chartbong-${BotId}-schedule
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: invoke
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt Bot.Arn
+  Schedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub chartbong-${BotId}
+      State: !Ref State
+      ScheduleExpression: !Sub cron(${Minute} * * * ? *)
+      ScheduleExpressionTimezone: Asia/Seoul
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      Target:
+        Arn: !GetAtt Bot.Arn
+        RoleArn: !GetAtt ScheduleRole.Arn
+        RetryPolicy: {MaximumRetryAttempts: 5, MaximumEventAgeInSeconds: 600}
+Outputs:
+  Version:
+    Value: '__VERSION__'
