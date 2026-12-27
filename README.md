@@ -15,6 +15,8 @@ Both read Melon TOP100 and HOT100, Genie, Bugs, FLO, and VIBE, plus the YouTube 
 
 The original script had to be edited by hand for every song. Chartbong does the same job from a window, so the person running it does not need to code. The app is in Korean.
 
+[Download Chartbong V4 (zip, 14 MB)](https://github.com/MinjaeChoi119/Xbot/raw/main/download/Chartbong-V4.zip). It has the EXE and a user guide in Korean. Windows shows a warning on first run because the EXE is not signed.
+
 ![Home screen with sample groups](docs/home.png)
 
 The group names in the screenshots are made up.
